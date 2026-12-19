@@ -42,6 +42,8 @@ def _to_number(text, decimal_comma=False):
     if decimal_comma:
         text = text.replace(",", ".")
     x = float(text)
+    if x != x or x in (float("inf"), float("-inf")):
+        raise ValueError(text)
     return int(x) if x.is_integer() else x
 
 
@@ -60,7 +62,12 @@ def load_csv(path):
             continue
         key = row[0].lower()
         if key == "suc_chua":
-            capacity = _to_number(row[1], decimal_comma)
+            try:
+                capacity = _to_number(row[1], decimal_comma)
+            except (ValueError, IndexError):
+                raise ValueError(f"Dòng {line_no}: sức chứa phải là số")
+            if capacity < 0:
+                raise ValueError(f"Dòng {line_no}: sức chứa phải >= 0")
             continue
         if key == "ten":
             continue
