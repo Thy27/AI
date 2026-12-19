@@ -16,8 +16,21 @@ DEFAULT_PARAMS = {
 }
 
 
-def _is_number(x):
-    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+def _to_finite_float(value, field):
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"{field} phải là một số hợp lệ.")
+    if not math.isfinite(number):
+        raise ValueError(f"{field} phải là số hữu hạn.")
+    return number
+
+
+def _to_int(value, field):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"{field} phải là số nguyên.")
 
 
 def _merge_params(params):
@@ -25,33 +38,40 @@ def _merge_params(params):
     if params:
         p.update(params)
     for key in ("n_ants", "n_iterations"):
-        if isinstance(p[key], bool) or not isinstance(p[key], int) or p[key] < 1:
-            raise ValueError(f"{key} phải là số nguyên >= 1")
+        p[key] = _to_int(p[key], key)
+        if p[key] < 1:
+            raise ValueError(f"{key} phải từ 1 trở lên.")
     for key in ("alpha", "beta", "rho", "q", "tau0", "tau_min"):
-        if not _is_number(p[key]):
-            raise ValueError(f"{key} phải là số")
+        p[key] = _to_finite_float(p[key], key)
     if not 0 <= p["rho"] <= 1:
-        raise ValueError("rho phải nằm trong [0, 1]")
+        raise ValueError("rho phải nằm trong [0, 1].")
     for key in ("alpha", "beta", "q"):
         if p[key] < 0:
-            raise ValueError(f"{key} phải >= 0")
+            raise ValueError(f"{key} không được âm.")
     for key in ("tau0", "tau_min"):
         if p[key] <= 0:
-            raise ValueError(f"{key} phải > 0")
+            raise ValueError(f"{key} phải lớn hơn 0.")
     return p
 
 
-def _check_data(items, capacity):
-    if not _is_number(capacity) or capacity < 0:
-        raise ValueError("capacity phải là số >= 0")
+def _normalize_items(items):
+    result = []
     for i, item in enumerate(items):
-        if len(item) != 3:
-            raise ValueError(f"Món thứ {i + 1} phải có đúng 3 phần tử (tên, khối lượng, giá trị)")
-        _, weight, value = item
-        if not _is_number(weight) or weight <= 0:
-            raise ValueError(f"Món thứ {i + 1}: khối lượng phải là số > 0")
-        if not _is_number(value) or value < 0:
-            raise ValueError(f"Món thứ {i + 1}: giá trị phải là số >= 0")
+        try:
+            if len(item) != 3:
+                raise ValueError
+            name, raw_weight, raw_value = item
+        except (TypeError, ValueError):
+            raise ValueError(f"Vật phẩm thứ {i + 1} phải có dạng (tên, khối lượng, giá trị).")
+        name = str(name)
+        weight = _to_finite_float(raw_weight, f"Khối lượng của '{name}'")
+        value = _to_finite_float(raw_value, f"Giá trị của '{name}'")
+        if weight <= 0:
+            raise ValueError(f"Khối lượng của '{name}' phải lớn hơn 0.")
+        if value < 0:
+            raise ValueError(f"Giá trị của '{name}' không được âm.")
+        result.append((name, weight, value))
+    return result
 
 
 def _pick(available, scores, rng):
@@ -65,51 +85,63 @@ def _build_solution(weights, values, scores, capacity, rng):
     remaining = capacity
     available = [i for i in range(len(weights)) if weights[i] <= remaining]
     chosen = []
-    total_value = 0
+    total_value = 0.0
     while available:
         i = _pick(available, scores, rng)
         chosen.append(i)
         remaining -= weights[i]
         total_value += values[i]
         available = [j for j in available if j != i and weights[j] <= remaining]
-    return chosen, total_value, capacity - remaining
+    return chosen, total_value
 
 
 def _scores(tau, log_eta, alpha, beta):
     logs = [alpha * math.log(t) + beta * le for t, le in zip(tau, log_eta)]
-    if not logs:
-        return []
     top = max(logs)
     return [math.exp(x - top) for x in logs]
 
 
 def solve(items, capacity, params=None):
+    start = time.perf_counter()
+    items = _normalize_items(items)
+    capacity = _to_finite_float(capacity, "capacity")
+    if capacity < 0:
+        raise ValueError("Sức chứa không được âm.")
     p = _merge_params(params)
-    _check_data(items, capacity)
-    rng = random.Random(p["seed"])
     n = len(items)
+
+    if n == 0:
+        return {
+            "best_solution": [],
+            "selected_items": [],
+            "total_value": 0.0,
+            "total_weight": 0.0,
+            "runtime": float(time.perf_counter() - start),
+            "history": [],
+        }
+
+    rng = random.Random(p["seed"])
     weights = [item[1] for item in items]
     values = [item[2] for item in items]
     log_eta = [math.log(max(v, 1e-9) / w) for w, v in zip(weights, values)]
     tau = [p["tau0"]] * n
-    total_all = sum(values) or 1
+    total_all = sum(values) or 1.0
 
-    best_set, best_value, best_weight = [], 0, 0
+    best_set, best_value = [], 0.0
     history = []
-    start = time.perf_counter()
 
     for iteration in range(p["n_iterations"]):
         scores = _scores(tau, log_eta, p["alpha"], p["beta"])
-        iter_best_set, iter_best_value = [], 0
-        sum_values = 0
+        iter_best_set, iter_best_value = [], 0.0
+        sum_values = 0.0
 
         for _ in range(p["n_ants"]):
-            chosen, value, weight = _build_solution(weights, values, scores, capacity, rng)
+            chosen, value = _build_solution(weights, values, scores, capacity, rng)
             sum_values += value
             if value > iter_best_value:
                 iter_best_set, iter_best_value = chosen, value
             if value > best_value:
-                best_set, best_value, best_weight = chosen, value, weight
+                best_set, best_value = chosen, value
 
         for i in range(n):
             tau[i] = max(p["tau_min"], tau[i] * (1 - p["rho"]))
@@ -125,7 +157,6 @@ def solve(items, capacity, params=None):
             "best_valid_value": float(best_value),
         })
 
-    elapsed = time.perf_counter() - start
     solution = [0] * n
     for i in best_set:
         solution[i] = 1
@@ -137,8 +168,8 @@ def solve(items, capacity, params=None):
     return {
         "best_solution": solution,
         "selected_items": selected_items,
-        "total_value": best_value,
-        "total_weight": best_weight,
-        "runtime": elapsed,
+        "total_value": float(sum(x["value"] for x in selected_items)),
+        "total_weight": float(sum(x["weight"] for x in selected_items)),
+        "runtime": float(time.perf_counter() - start),
         "history": history,
     }
