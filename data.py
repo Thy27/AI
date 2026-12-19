@@ -51,12 +51,14 @@ def load_csv(path):
     with open(path, newline="", encoding="utf-8-sig") as f:
         content = f.read()
 
-    delimiter = ";" if content.count(";") > content.count(",") else ","
+    lines = content.splitlines()
+    first = next((line for line in lines if line.strip()), "")
+    delimiter = ";" if len(next(csv.reader([first], delimiter=";"), [])) >= 2 else ","
     decimal_comma = delimiter == ";"
     items = []
     capacity = None
 
-    for line_no, row in enumerate(csv.reader(content.splitlines(), delimiter=delimiter), 1):
+    for line_no, row in enumerate(csv.reader(lines, delimiter=delimiter), 1):
         row = [c.strip() for c in row]
         if not any(row):
             continue
