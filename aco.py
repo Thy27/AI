@@ -1,6 +1,7 @@
 import math
 import random
 import time
+from decimal import Decimal
 
 
 DEFAULT_PARAMS = {
@@ -74,6 +75,16 @@ def _normalize_items(items):
     return result
 
 
+def _to_units(numbers):
+    parts = [Decimal(repr(x)).as_tuple() for x in numbers]
+    scale = max([0] + [-p.exponent for p in parts])
+    units = [
+        (-1 if p.sign else 1) * int("".join(map(str, p.digits))) * 10 ** (p.exponent + scale)
+        for p in parts
+    ]
+    return units, scale
+
+
 def _pick(available, scores, rng):
     w = [scores[j] for j in available]
     if sum(w) <= 0:
@@ -121,8 +132,9 @@ def solve(items, capacity, params=None):
         }
 
     rng = random.Random(p["seed"])
-    weights = [item[1] for item in items]
     values = [item[2] for item in items]
+    units, scale = _to_units([item[1] for item in items] + [capacity])
+    weights, capacity_units = units[:-1], units[-1]
     log_eta = [math.log(max(v, 1e-9) / w) for w, v in zip(weights, values)]
     tau = [p["tau0"]] * n
     total_all = sum(values) or 1.0
@@ -136,7 +148,7 @@ def solve(items, capacity, params=None):
         sum_values = 0.0
 
         for _ in range(p["n_ants"]):
-            chosen, value = _build_solution(weights, values, scores, capacity, rng)
+            chosen, value = _build_solution(weights, values, scores, capacity_units, rng)
             sum_values += value
             if value > iter_best_value:
                 iter_best_set, iter_best_value = chosen, value
@@ -169,7 +181,7 @@ def solve(items, capacity, params=None):
         "best_solution": solution,
         "selected_items": selected_items,
         "total_value": float(sum(x["value"] for x in selected_items)),
-        "total_weight": float(sum(x["weight"] for x in selected_items)),
+        "total_weight": sum(weights[i] for i in best_set) / 10 ** scale,
         "runtime": float(time.perf_counter() - start),
         "history": history,
     }
