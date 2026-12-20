@@ -1,10 +1,3 @@
-"""
-ga.py - Genetic Algorithm (GA) for the 0/1 Knapsack Problem.
-
-Cài đặt GA bằng Python thuần, không dùng thư viện GA có sẵn.
-Giao diện tích hợp: solve(items, capacity, params=None)
-"""
-
 from __future__ import annotations
 
 import math
@@ -17,7 +10,6 @@ NormalizedItem = Tuple[str, float, float]
 
 
 def _to_finite_float(value: Any, field: str) -> float:
-    """Chuyển dữ liệu sang float và từ chối NaN/vô cực."""
     try:
         number = float(value)
     except (TypeError, ValueError) as exc:
@@ -28,7 +20,6 @@ def _to_finite_float(value: Any, field: str) -> float:
 
 
 def _read_item(item: Item, index: int) -> NormalizedItem:
-    """Chuẩn hóa một vật phẩm thành (name, weight, value)."""
     if isinstance(item, dict):
         if "weight" not in item or "value" not in item:
             raise ValueError(
@@ -87,11 +78,7 @@ def _make_valid(
     items: Sequence[NormalizedItem],
     capacity: float,
 ) -> List[int]:
-    """
-    Sửa cá thể vượt sức chứa bằng cách bỏ dần vật phẩm có value/weight thấp.
-    Vật phẩm khối lượng 0 được giữ lại vì không làm tăng tải trọng.
-    Đây là heuristic sửa tính khả thi, không bảo đảm tối ưu toàn cục.
-    """
+    
     result = chromosome[:]
     weight, _ = _totals(result, items)
     selected = [i for i, bit in enumerate(result) if bit == 1]
@@ -228,13 +215,7 @@ def solve(
     capacity: float,
     params: Dict[str, Any] | None = None,
 ) -> Dict[str, Any]:
-    """
-    Giải Knapsack 0/1 bằng GA.
 
-    history có đúng 'generations' phần tử. Mỗi phần tử mô tả quần thể
-    đã được đánh giá ở thế hệ tương ứng; best_valid_value là giá trị
-    nghiệm hợp lệ tốt nhất tích lũy đến thế hệ đó.
-    """
     start_time = time.perf_counter()
     normalized_items = _normalize_items(items)
     capacity = _to_finite_float(capacity, "capacity")
@@ -261,20 +242,18 @@ def solve(
         return _make_valid(chromosome, normalized_items, capacity)
 
     population = [random_chromosome() for _ in range(p["population_size"])]
-    population[0] = [0] * n  # Luôn có ít nhất một nghiệm hợp lệ.
+    population[0] = [0] * n  
 
     history: List[Dict[str, float]] = []
     best_valid = [0] * n
     best_valid_value = 0.0
 
-    # Mỗi vòng đánh giá đúng một thế hệ. Không sinh thế hệ thừa sau vòng cuối.
     for generation in range(p["generations"]):
         fitnesses = [
             _fitness(ch, normalized_items, capacity, p["penalty"])
             for ch in population
         ]
 
-        # Cập nhật nghiệm hợp lệ tốt nhất tích lũy.
         for chromosome in population:
             weight, value = _totals(chromosome, normalized_items)
             if weight <= capacity and value > best_valid_value:
@@ -288,7 +267,6 @@ def solve(
             "best_valid_value": float(best_valid_value),
         })
 
-        # Đã đánh giá đủ số thế hệ yêu cầu; không tạo quần thể không được ghi history.
         if generation == p["generations"] - 1:
             break
 
