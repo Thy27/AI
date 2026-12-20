@@ -1,4 +1,4 @@
 Nguyễn Ngọc Phương Nguyên - 31251028184: ga.py
 Lê Mai Thy - 31251027697: data.py; aco.py
 Võ Thu Ngân - 31251021751: main.py; analytics.py
-Thái Thị Thái Oanh - 31251022937: operator.py; lich_su_chay.jsonl
+Thái Thị Thái Oanh - 31251022937: operator.py; thực nghiệm nâng cao; lịch sử thực thi(main.py)
