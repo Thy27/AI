@@ -1,8 +1,3 @@
-"""Knapsack Optimization: pastel-pink rounded Tkinter desktop GUI.
-
-Works with the group's ga.py, aco.py, data.py. Only matplotlib is required.
-The interface uses native Tkinter + Canvas-drawn rounded cards/shadows.
-"""
 from __future__ import annotations
 
 import csv
@@ -43,7 +38,6 @@ FONT = 'Segoe UI'
 
 
 def _rounded(canvas, x1, y1, x2, y2, r, **kwargs):
-    """Draw a filled rounded rectangle, independent of additional UI packages."""
     if x2 <= x1 or y2 <= y1:
         return
     r = min(r, (x2 - x1) / 2, (y2 - y1) / 2)
@@ -59,8 +53,6 @@ def _rounded(canvas, x1, y1, x2, y2, r, **kwargs):
 
 
 class RoundedPanel(tk.Frame):
-    """Content-based rounded container with a subtle layered drop shadow."""
-
     def __init__(self, parent, fill=None, shadow=True, padding=20, radius=22):
         super().__init__(parent, bg=parent.cget('bg'))
         self.fill = fill or C['paper']
@@ -89,8 +81,6 @@ class RoundedPanel(tk.Frame):
 
 
 class SoftButton(tk.Canvas):
-    """Rounded, accessible clickable button with hover and disabled states."""
-
     def __init__(self, parent, text, command, bg='#DE6B9F', fg='white',
                  hover=None, height=42, outlined=False, **kwargs):
         parent_bg = parent.cget('bg')
@@ -224,8 +214,6 @@ class GradientHeader(tk.Canvas):
 
 
 class UsageBar(tk.Canvas):
-    """Pastel progress bar for used knapsack capacity."""
-
     def __init__(self, parent, color):
         super().__init__(parent, height=25, bg=parent.cget('bg'),
                          bd=0, highlightthickness=0)
@@ -337,9 +325,7 @@ class KnapsackApp(tk.Tk):
         self._build_batch()
         self._build_history()
 
-    def _install_wheel_routing(self):
-        # This custom bindtag is BEFORE the native Treeview/Entry/Canvas class
-        # binding, so Ctrl-free wheel events never get swallowed by widgets.
+    def _install_wheel_routing(self): 
         tag = 'KnapsackMouseWheel'
         for sequence in ('<MouseWheel>', '<Button-4>', '<Button-5>'):
             self.bind_class(tag, sequence, self._wheel, add='+')
@@ -353,7 +339,6 @@ class KnapsackApp(tk.Tk):
         attach(self)
 
     def _wheel(self, event):
-        # Scroll page except while moving within the item list.
         if getattr(event, 'num', None) == 4:
             movement = -3
         elif getattr(event, 'num', None) == 5:
@@ -362,8 +347,6 @@ class KnapsackApp(tk.Tk):
             delta = getattr(event, 'delta', 0)
             if not delta:
                 return 'break'
-            # Windows MouseWheel usually uses +/- 120. Touchpads sometimes
-            # send smaller deltas; respond even to those.
             amount = max(1, round(abs(delta) / 120 * 3))
             movement = -amount if delta > 0 else amount
 
@@ -459,7 +442,6 @@ class KnapsackApp(tk.Tk):
         scroll.pack(side='right', fill='y')
         self.tree.configure(yscrollcommand=scroll.set)
         self.tree.bind('<Double-1>', self.edit_item)
-        # Prevent the user from grabbing a Treeview column divider to resize it.
         self.tree.bind('<Button-1>', self._block_tree_separator, add='+')
         self.tree.bind('<B1-Motion>', self._block_tree_separator, add='+')
 
@@ -666,13 +648,11 @@ class KnapsackApp(tk.Tk):
         self._reset_results()
 
     def _block_tree_separator(self, event):
-        # ttk.Treeview allows resizing heading separators by default.
         if self.tree.identify_region(event.x, event.y) == 'separator':
             return 'break'
         return None
 
     def _remember(self, description):
-        # Save up to 20 editable states; Undo restores items AND capacity.
         if self.running:
             return
         selected = tuple(int(i) for i in self.tree.selection())
@@ -699,7 +679,6 @@ class KnapsackApp(tk.Tk):
     def _undo_hotkey(self, event):
         if self.running:
             return 'break'
-        # Do not undo a dataset operation when the user is typing in an input.
         if isinstance(event.widget, (tk.Entry, ttk.Entry, ttk.Combobox)):
             return None
         if self.undo_stack:
@@ -787,7 +766,6 @@ class KnapsackApp(tk.Tk):
         if self.running:
             return
         seed = {10: 1, 50: 2, 200: 3}.get(n, 42)
-        # Generate successfully first, then save the previous state.
         new_items, capacity = data.generate_dataset(n, seed=seed)
         if remember:
             self._remember(f'tạo dữ liệu mẫu {n} món')
@@ -818,7 +796,6 @@ class KnapsackApp(tk.Tk):
 
     @staticmethod
     def normalize_aco(result, items):
-        # Support old TV2 ACO outputs and a future unified result format.
         if 'best_solution' in result and isinstance(result.get('history'), list):
             return result
         bits = result['solution']
