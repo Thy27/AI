@@ -9,7 +9,7 @@ Chương trình giải bài toán cái túi 0/1 bằng hai thuật toán tự c�
 | Nguyễn Ngọc Phương Nguyên | 31251028184 | `ga.py` |
 | Lê Mai Thy | 31251027697 | `data.py`, `aco.py` |
 | Võ Thu Ngân | 31251021751 | `main.py`, `analytics.py` |
-| Thái Thị Ngọc Oanh | 31251022937 | `operator.py`, `thực nghiệm nâng cao, lịch sử thực thi(main.py)` |
+| Thái Thị Ngọc Oanh | 31251022937 | `ga_operator.py`, `thực nghiệm nâng cao, lịch sử thực thi(main.py)` |
 
 ## Cấu trúc thư mục
 
