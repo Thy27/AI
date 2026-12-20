@@ -1,17 +1,3 @@
-"""
-ga_operators.py - Các toán tử di truyền (crossover, mutation) cho GA Knapsack 0/1.
-
-Quy ước dữ liệu (đồng bộ với ga.py và module ACO/so sánh):
-  - Nhiễm sắc thể: List[int], mỗi gene là 0 hoặc 1; gene i ứng với vật phẩm thứ i.
-  - Bộ sinh số ngẫu nhiên: random.Random do ga.solve() tạo từ params["seed"]
-    và truyền vào, nhờ đó cùng seed => cùng kết quả.
-  - Tên phương pháp crossover: "one_point", "two_point", "uniform"
-    (trùng với params["crossover"] của ga.py).
-  - Các hàm KHÔNG sửa nhiễm sắc thể đầu vào, luôn trả về danh sách mới.
-  - Thứ tự gọi rng giữ nguyên như bản cài đặt trong ga.py, nên thay thế
-    trực tiếp mà không đổi kết quả khi dùng cùng seed.
-"""
-
 from __future__ import annotations
 
 import random
@@ -35,7 +21,6 @@ def one_point_crossover(
     parent2: Sequence[int],
     rng: random.Random,
 ) -> Tuple[Chromosome, Chromosome]:
-    """Lai 1 điểm: chọn điểm cắt trong [1, n-1], hoán đổi phần đuôi."""
     n = _check_parents(parent1, parent2)
     if n < 2:
         return list(parent1), list(parent2)
@@ -50,7 +35,6 @@ def two_point_crossover(
     parent2: Sequence[int],
     rng: random.Random,
 ) -> Tuple[Chromosome, Chromosome]:
-    """Lai 2 điểm: hoán đổi đoạn giữa [p1, p2). Nếu n < 3 thì lai 1 điểm."""
     n = _check_parents(parent1, parent2)
     if n < 3:
         return one_point_crossover(parent1, parent2, rng)
@@ -65,7 +49,6 @@ def uniform_crossover(
     parent2: Sequence[int],
     rng: random.Random,
 ) -> Tuple[Chromosome, Chromosome]:
-    """Lai đều: mỗi gene giữ nguyên hoặc hoán đổi với xác suất 0.5."""
     n = _check_parents(parent1, parent2)
     if n < 2:
         return list(parent1), list(parent2)
@@ -94,7 +77,6 @@ def crossover(
     method: str,
     rng: random.Random,
 ) -> Tuple[Chromosome, Chromosome]:
-    """Hàm điều phối: chọn toán tử lai theo tên (cùng chữ ký với ga._crossover)."""
     try:
         fn = _CROSSOVER_TABLE[method]
     except KeyError:
@@ -109,7 +91,6 @@ def bit_flip_mutation(
     mutation_rate: float,
     rng: random.Random,
 ) -> Chromosome:
-    """Đột biến lật bit: mỗi gene bị đảo (0<->1) với xác suất mutation_rate."""
     if not 0 <= mutation_rate <= 1:
         raise ValueError("mutation_rate phải nằm trong [0, 1].")
     result = list(chromosome)
@@ -119,7 +100,6 @@ def bit_flip_mutation(
     return result
 
 
-# Bí danh để thay thế trực tiếp các hàm cũ trong ga.py.
 _crossover = crossover
 _mutate = bit_flip_mutation
 
@@ -130,4 +110,3 @@ if __name__ == "__main__":
     for m in CROSSOVER_METHODS:
         print(f"{m:10s}", *crossover(a, b, m, rng))
     print("mutation  ", bit_flip_mutation(a, 0.3, rng))
-
